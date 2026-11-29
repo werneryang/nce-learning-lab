@@ -517,12 +517,22 @@ main {
 .breadcrumb {
   font-size: 0.78rem;
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 14px;
   color: var(--muted);
   margin-bottom: 18px;
 }
 .breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  font-weight: 600;
   text-decoration: none;
+}
+.breadcrumb a:hover {
+  text-decoration: underline;
 }
 .lesson-heading {
   display: flex;

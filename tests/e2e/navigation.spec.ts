@@ -80,3 +80,28 @@ test("NCE navigation stays within each book", async ({ page }) => {
     ).toBeDisabled();
   }
 });
+
+test("Back to lessons preserves the current collection and relevant search", async ({
+  page,
+}) => {
+  await page.goto("#lessons");
+  await page.getByLabel("Book", { exact: true }).selectOption("3");
+  const firstLesson = page.locator(".lesson-card").first();
+  const title = (await firstLesson.getByRole("heading").innerText()).trim();
+  await page.getByRole("textbox", { name: "Search lessons" }).fill(title);
+  await firstLesson.click();
+  await expect(page).toHaveURL(/#lesson\/NCE3-L001$/);
+  await page.getByRole("link", { name: "Back to lessons" }).click();
+  await expect(page).toHaveURL(/#lessons$/);
+  await expect(page.getByLabel("Book", { exact: true })).toHaveValue("3");
+  await expect(page.getByRole("textbox", { name: "Search lessons" })).toHaveValue(
+    title,
+  );
+
+  await page.goto("#lesson/VOA-7921334");
+  await expect(page.getByLabel("Choose lesson")).toHaveValue("VOA-7921334");
+  await page.getByRole("link", { name: "Back to lessons" }).click();
+  await expect(page.getByLabel("Book", { exact: true })).toHaveValue("VOA");
+  await expect(page.getByRole("textbox", { name: "Search lessons" })).toBeEmpty();
+  await expect(page.locator(".lesson-card")).toHaveCount(10);
+});

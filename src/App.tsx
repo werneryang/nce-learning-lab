@@ -7,6 +7,7 @@ import {
   ChartNoAxesColumn,
   Settings as SettingsIcon,
   NotebookPen,
+  ArrowLeft,
   ArrowUpRight,
   Leaf,
 } from "lucide-react";
@@ -98,6 +99,15 @@ export default function App() {
     void flush();
     location.hash = `${p}${p === "lesson" ? "/" + lessonId : ""}`;
     setPage(p);
+  }
+  function returnToLessons() {
+    const collectionFilter =
+      lesson.series === "VOA" ? "VOA" : String(lesson.book);
+    if (bookFilter !== collectionFilter) {
+      setBookFilter(collectionFilter);
+      setLessonSearch("");
+    }
+    void flush();
   }
   function openLesson(id: string) {
     void flush();
@@ -412,15 +422,14 @@ export default function App() {
           {page === "lesson" && (
             <>
               <div className="breadcrumb">
-                <a href="#lessons">
-                  {lesson.series === "VOA"
-                    ? "VOA"
-                    : `Book ${String(lesson.book).padStart(2, "0")}`}
+                <a href="#lessons" onClick={returnToLessons}>
+                  <ArrowLeft size={16} aria-hidden="true" />
+                  Back to lessons
                 </a>
                 <span>/</span>
                 {lesson.series === "VOA"
-                  ? "Health & Lifestyle"
-                  : `Lesson ${lesson.number}`}
+                  ? "VOA · Health & Lifestyle"
+                  : `Book ${String(lesson.book).padStart(2, "0")} · Lesson ${lesson.number}`}
               </div>
               <div className="lesson-heading">
                 <div>
