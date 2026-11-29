@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Play,
   Pause,
@@ -11,6 +11,7 @@ import {
   Headphones,
   ChevronLeft,
   ChevronRight,
+  Volume2,
 } from "lucide-react";
 import type { LocalImport, Segment, State } from "../shared/schema";
 import { uid, now } from "../shared/schema";
@@ -57,6 +58,14 @@ export function Player({
     []
   ).filter((v) => !v.includes("Comments Section"));
   const audio = useRef<HTMLAudioElement>(null);
+  const pronunciation = useRef<SpeechSynthesisUtterance>(null);
+  const [pronunciationError, setPronunciationError] = useState("");
+  const stopPronunciation = useCallback(() => {
+    if (!pronunciation.current) return;
+    pronunciation.current = null;
+    window.speechSynthesis.cancel();
+  }, []);
+  useEffect(() => stopPronunciation, [memoryLocked, stopPronunciation]);
   const [url, setUrl] = useState("");
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -359,6 +368,46 @@ export function Player({
       setMediaState("failed");
     }
   }
+  function pronounce(word: string) {
+    const speech = window.speechSynthesis;
+    if (!speech || !window.SpeechSynthesisUtterance) {
+      setPronunciationError(
+        "This browser does not support word pronunciation.",
+      );
+      return;
+    }
+
+    const voices = speech.getVoices();
+    const usVoices = voices.filter(
+      (voice) => voice.lang.toLowerCase() === "en-us",
+    );
+    const voice = usVoices.find((voice) => voice.localService) ?? usVoices[0];
+    if (voices.length && !voice) {
+      setPronunciationError("No US English voice is available on this device.");
+      return;
+    }
+
+    stopPronunciation();
+    setPronunciationError("");
+    const utterance = new SpeechSynthesisUtterance(word);
+    // Some browsers populate the voice list asynchronously. The language also
+    // lets the browser resolve an appropriate voice when the list is still empty.
+    utterance.lang = "en-US";
+    if (voice) utterance.voice = voice;
+    utterance.onend = () => {
+      if (pronunciation.current === utterance) pronunciation.current = null;
+    };
+    utterance.onerror = () => {
+      if (pronunciation.current !== utterance) return;
+      pronunciation.current = null;
+      setPronunciationError(
+        "Could not play the US pronunciation. Try again or check your device's voices.",
+      );
+    };
+    pronunciation.current = utterance;
+    audio.current?.pause();
+    speech.speak(utterance);
+  }
   function seek(t: number) {
     if (audio.current && !audioDisabled)
       audio.current.currentTime = Math.max(0, Math.min(duration, t));
@@ -633,7 +682,10 @@ export function Player({
         onLoadedData={readAudioDuration}
         onCanPlay={readAudioDuration}
         onTimeUpdate={tick}
-        onPlay={() => setMediaState("playing")}
+        onPlay={() => {
+          stopPronunciation();
+          setMediaState("playing");
+        }}
         onPause={() => setMediaState("paused")}
         onEnded={() => {
           const seg = segments.find((s) => s.id === loopId);
@@ -794,20 +846,36 @@ export function Player({
             {vocabulary.length})
           </summary>
           {vocabulary.map((v, i) => {
-            const example =
-              vocabularyExamples[lessonId]?.[vocabularyHeadword(v)];
+            const word = vocabularyHeadword(v);
+            const example = vocabularyExamples[lessonId]?.[word];
             return (
-              <p key={i}>
-                {v}
-                {example && (
-                  <>
-                    <br />
-                    <span className="vocab-example">e.g. {example}</span>
-                  </>
-                )}
-              </p>
+              <div className="vocab-entry" key={i}>
+                <button
+                  type="button"
+                  className="pronunciation-button"
+                  aria-label={`Play US pronunciation for ${word}`}
+                  title="Play US pronunciation"
+                  onClick={() => pronounce(word)}
+                >
+                  <Volume2 size={17} aria-hidden="true" />
+                </button>
+                <p>
+                  {v}
+                  {example && (
+                    <>
+                      <br />
+                      <span className="vocab-example">e.g. {example}</span>
+                    </>
+                  )}
+                </p>
+              </div>
             );
           })}
+          {pronunciationError && (
+            <p className="notice error" role="alert">
+              {pronunciationError}
+            </p>
+          )}
         </details>
       )}
       {!segments.length ? (

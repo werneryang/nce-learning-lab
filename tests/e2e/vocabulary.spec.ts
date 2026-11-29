@@ -16,6 +16,11 @@ for (const [id, summary, word] of [
     await expect(details.locator("summary")).toHaveText(summary);
     await expect(details).toHaveJSProperty("open", true);
     await expect(details.getByText(word).first()).toBeVisible();
+    await expect(
+      details.getByRole("button", {
+        name: `Play US pronunciation for ${word}`,
+      }),
+    ).toBeVisible();
     const transcript = page.locator(".transcript");
     await expect(transcript).toBeVisible();
     const words = await details.boundingBox();
@@ -48,4 +53,55 @@ test("each study word shows an example sentence", async ({ page }) => {
   await expect(details.locator(".vocab-example")).toHaveCount(6);
   await page.goto("#lesson/VOA-7983372");
   await expect(details.locator(".vocab-example")).toHaveCount(15);
+});
+
+test("pronunciation speaks the selected headword with a US voice", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "SpeechSynthesisUtterance", {
+      value: class {
+        constructor(public text: string) {}
+      },
+    });
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        getVoices: () => [
+          { lang: "en-GB", name: "UK", localService: true },
+          { lang: "en-US", name: "Remote US", localService: false },
+          { lang: "en-US", name: "Local US", localService: true },
+        ],
+        speak: (utterance: SpeechSynthesisUtterance) => {
+          document.documentElement.dataset.spoken = `${utterance.text}|${utterance.lang}|${utterance.voice?.name}`;
+        },
+        cancel: () => {
+          document.documentElement.removeAttribute("data-spoken");
+        },
+      },
+    });
+  });
+
+  await page.goto("#lesson/NCE2-L029");
+  const details = page.locator("details.vocabulary");
+  await expect(details.getByRole("button")).toHaveCount(6);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  const lessonAudio = page.locator("audio");
+  await expect(lessonAudio).toHaveJSProperty("paused", false);
+
+  const root = page.locator("html");
+  await details
+    .getByRole("button", { name: "Play US pronunciation for ploughed field" })
+    .click();
+  await expect(root).toHaveAttribute(
+    "data-spoken",
+    "ploughed field|en-US|Local US",
+  );
+  await expect(lessonAudio).toHaveJSProperty("paused", true);
+
+  await details
+    .getByRole("button", { name: "Play US pronunciation for island" })
+    .click();
+  await expect(root).toHaveAttribute("data-spoken", "island|en-US|Local US");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(root).not.toHaveAttribute("data-spoken");
 });

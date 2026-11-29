@@ -1340,8 +1340,22 @@ audio[controls] {
   cursor: pointer;
   font-weight: 600;
 }
-.vocabulary p {
-  margin: 4px 0;
+.vocab-entry {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  margin-top: 4px;
+}
+.vocab-entry p {
+  margin: 0;
+  padding-top: 10px;
+  overflow-wrap: anywhere;
+}
+.pronunciation-button {
+  width: 44px;
+  padding: 0;
+  background: transparent;
 }
 
 .vocab-example {
