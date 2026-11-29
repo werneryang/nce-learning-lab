@@ -300,6 +300,18 @@ details[open] > summary:before {
   letter-spacing: 1.6px;
   color: #7c8980;
 }
+.project-directory-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.project-directory-link svg {
+  flex: none;
+}
 .local-status {
   font-size: 0.74rem;
   letter-spacing: 0;
@@ -1282,9 +1294,6 @@ audio[controls] {
   }
   .transcript {
     max-height: 300px;
-  }
-  .topbar > span:first-child {
-    max-width: 50%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

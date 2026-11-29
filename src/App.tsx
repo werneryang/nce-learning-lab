@@ -44,6 +44,9 @@ export default function App() {
     setStorageError,
   } = useLearning();
   const lessons = allLessons(state);
+  const directoryPath =
+    new URLSearchParams(location.search).get("directory") === "en" ? "/en/" : "/";
+  const directoryUrl = `https://werneryang.github.io${directoryPath}`;
   const [page, setPage] = useState(
     () => location.hash.slice(1).split("/")[0] || "today",
   );
@@ -207,7 +210,14 @@ export default function App() {
       </aside>
       <div className="content-shell">
         <header className="topbar">
-          <span>YOUR PERSONAL LANGUAGE STUDIO</span>
+          <a
+            className="project-directory-link"
+            href={directoryUrl}
+            onClick={() => void flush()}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            Back to project directory
+          </a>
           <span className="local-status" role="status">
             <span
               className={`status-dot ${status === "Save failed" ? "failed" : ""}`}
